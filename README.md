@@ -24,12 +24,116 @@ Daftar lengkap + referensi internal tiap modul:
 PYTHONPATH=src python3 -m bugscope --list-modules
 ```
 
-## Pakai
+## Install per Platform
 
-Tidak butuh install apa pun (Python ≥3.10, stdlib only):
+Prasyarat di semua platform: **Python ≥ 3.10** (cek dengan `python3 --version`).
+BugScope tidak punya dependensi eksternal (murni stdlib), jadi tidak ada
+paket yang perlu diunduh pip selain dirinya sendiri. Ada dua cara jalan:
+
+- **Tanpa install** — langsung dari folder repo: `PYTHONPATH=src python3 -m bugscope ...`
+- **Install sebagai perintah `bugscope`** — `pip install .` lalu ketik `bugscope ...`
+
+### Termux (Android)
 
 ```bash
-cd "/root/Project CLI"
+pkg update && pkg install -y python git
+
+git clone https://github.com/rzzroza/bugscope.git
+cd bugscope
+
+# Cara 1: tanpa install, langsung jalan
+PYTHONPATH=src python3 -m bugscope --list-modules
+
+# Cara 2: install sebagai perintah `bugscope` (boleh langsung di Termux)
+pip install .
+bugscope https://web-kamu.example --active --modules recon,config,xss
+```
+
+Catatan Termux:
+
+- Clone ke folder home Termux (`cd bugscope` dari `$HOME`), **jangan** ke
+  `/sdcard` atau `~/storage/shared` — shared storage lambat dan script di
+  sana sering kena masalah izin eksekusi.
+- Scan panjang: opsional `pkg install termux-api` (butuh aplikasi
+  Termux:API), lalu `termux-wake-lock` agar CPU tidak tidur di tengah scan,
+  dan `termux-wake-unlock` setelah selesai.
+- Update: `git pull` (lalu `pip install .` lagi bila pakai Cara 2).
+
+### Ubuntu (22.04 / 24.04)
+
+```bash
+sudo apt update && sudo apt install -y python3 python3-venv python3-pip git
+
+git clone https://github.com/rzzroza/bugscope.git
+cd bugscope
+
+# Cara 1: tanpa install
+PYTHONPATH=src python3 -m bugscope --list-modules
+
+# Cara 2: install di virtualenv (disarankan — Ubuntu 23.04+ menolak
+# pip install langsung ke Python sistem / externally-managed)
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+bugscope https://web-kamu.example --active --modules recon,config,xss
+```
+
+Catatan Ubuntu:
+
+- `deactivate` untuk keluar dari venv, `source .venv/bin/activate` untuk masuk lagi.
+- Alternatif tanpa venv: `sudo apt install -y pipx && pipx install .`
+  (perintah `bugscope` masuk ke `~/.local/bin`).
+- Ubuntu 20.04 membawa Python 3.8 — terlalu tua untuk BugScope; pakai
+  22.04+ atau install Python ≥3.10 dari PPA deadsnakes.
+- Update: `git pull && pip install .` (di dalam venv yang aktif).
+
+### Linux Umum (Debian, Fedora, Arch, dll.)
+
+Langkahnya sama di semua distro; yang beda hanya cara install Python/git:
+
+```bash
+# Debian / Ubuntu:  sudo apt install -y python3 python3-venv git
+# Fedora:           sudo dnf install -y python3 git
+# Arch / Manjaro:   sudo pacman -S python git
+
+python3 --version   # harus >= 3.10
+
+git clone https://github.com/rzzroza/bugscope.git
+cd bugscope
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+bugscope https://web-kamu.example
+```
+
+Tanpa venv/install juga bisa di distro apa pun yang Python ≥3.10-nya jalan:
+
+```bash
+PYTHONPATH=src python3 -m bugscope https://web-kamu.example --active --modules recon,xss,sqli
+```
+
+Kalau setelah install perintah `bugscope` tidak ditemukan, kemungkinan
+`~/.local/bin` belum masuk `PATH` — tambahkan `export PATH="$HOME/.local/bin:$PATH"`
+ke `~/.bashrc`, atau panggil lewat `python3 -m bugscope`.
+
+### Troubleshooting
+
+| Gejala | Sebab & perbaikan |
+|---|---|
+| `python3: command not found` | Python belum terinstall — lihat perintah install di atas sesuai platform |
+| `No module named bugscope` | Belum `cd` ke folder repo, atau belum pakai `PYTHONPATH=src` / belum `pip install .` |
+| `externally-managed-environment` (pip Ubuntu) | Jangan `sudo pip install` — pakai venv (Cara 2 di atas) atau `pipx` |
+| Versi Python < 3.10 | Upgrade Python dulu (Ubuntu 20.04: pakai 22.04+ / deadsnakes) |
+| `Permission denied` saat menjalankan script (Termux) | Pindahkan folder dari `/sdcard` ke home Termux |
+
+## Pakai
+
+Tidak butuh install apa pun (Python ≥3.10, stdlib only). Contoh di bawah
+mengasumsikan kamu sudah berada di folder hasil clone (`cd bugscope`):
+
+```bash
+cd bugscope
 
 # lihat semua modul
 PYTHONPATH=src python3 -m bugscope --list-modules
@@ -111,7 +215,7 @@ bugscope https://web-kamu.example
 ## Struktur
 
 ```
-Project CLI/
+bugscope/
 ├── pyproject.toml
 ├── README.md
 ├── src/bugscope/
