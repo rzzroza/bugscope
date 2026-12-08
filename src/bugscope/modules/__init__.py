@@ -19,6 +19,7 @@ from bugscope.modules.base import BaseModule
 from bugscope.modules.business_logic import BusinessLogicModule
 from bugscope.modules.config import ConfigModule
 from bugscope.modules.crypto import CryptoModule
+from bugscope.modules.coep import CoepModule
 from bugscope.modules.csrf import CsrfModule
 from bugscope.modules.deserialization import DeserializationModule
 from bugscope.modules.file_upload import FileUploadModule
@@ -42,7 +43,7 @@ from bugscope.modules.xxe import XxeModule
 
 _ALL: list[BaseModule] = [
     ReconModule(), ConfigModule(), TlsModule(), WafModule(),
-    SqliModule(), XssModule(), SsrfModule(), SstiModule(), XxeModule(),
+    CoepModule(), SqliModule(), XssModule(), SsrfModule(), SstiModule(), XxeModule(),
     IdorModule(), FileUploadModule(), RceModule(), DeserializationModule(),
     RaceConditionModule(), RequestSmugglingModule(), OpenRedirectModule(),
     ParameterPollutionModule(), GraphqlModule(), BusinessLogicModule(),

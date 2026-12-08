@@ -82,6 +82,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--race-count", type=int, default=5, help="Parallel requests for the race check (max 10)")
     p.add_argument("--output-json", help="Write findings as JSON to this path")
     p.add_argument("--output-md", help="Write findings as Markdown to this path")
+    p.add_argument("--profile", default="",
+                   help="Run a predefined scan profile (recon, config-tls, audit-min, "
+                        "full-audit, api-authz). Overrides --modules if not "
+                        "explicitly provided. Example: --profile full-audit")
     return p
 
 
@@ -114,8 +118,73 @@ def parse_header_list(items: list[str]) -> dict:
     return headers
 
 
+# ---- Scan profiles: predefined module sets for common scenarios ----
+PROFILES = {
+    "recon": {
+        "description": "Phase-1 only: fingerprint & surface mapping",
+        "modules": ["recon", "config", "tls", "waf", "coep"],
+        "active": False,
+    },
+    "config-tls": {
+        "description": "Phase-1 only: headers, certs, TLS, WAF, COEP",
+        "modules": ["config", "tls", "waf", "coep"],
+        "active": False,
+    },
+    "audit-min": {
+        "description": "Phase-1 + minimal active: safe basic audit",
+        "modules": ["recon", "config", "tls", "waf", "coep", "xss", "sqli"],
+        "active": True,
+    },
+    "full-audit": {
+        "description": "All implemented modules (Phase 1 + 2 + 3)",
+        "modules": None,  # None means "all implemented"; resolved at runtime
+        "active": True,
+    },
+    "api-authz": {
+        "description": "API authz & business logic with test accounts",
+        "modules": ["api_security", "api_abuse", "jwt", "oauth", "idor", "file_upload"],
+        "active": True,
+    },
+}
+
+
+def apply_profile(profile_name: str, args: argparse.Namespace) -> argparse.Namespace:
+    """Apply a profile, overriding --modules and --active as needed."""
+    if profile_name not in PROFILES:
+        return args
+    profile = PROFILES[profile_name]
+    user_modules = args.modules and args.modules.strip()
+    if user_modules:
+        # User explicitly gave --modules; profile is informational only.
+        # Ensure --active is set for any Phase 2+ modules the user chose.
+        needs_active = [n for n in user_modules.split(",")
+                        if n in PROFILES and PROFILES[n]["active"]]
+        # We can't easily check MODULES here at import time; just set active
+        # if the user's modules likely need it (conservative approach):
+        if needs_active and not args.active:
+            args.active = True
+    else:
+        # Apply profile's module list
+        if profile["modules"] is None:
+            # "all implemented" — the main() logic below will use all implemented
+            pass
+        else:
+            args.modules = ",".join(profile["modules"])
+        # Ensure --active if profile requires it
+        if profile["active"] and not args.active:
+            args.active = True
+    # Record which profile was applied for meta info
+    if not getattr(args, "profile_applied", None):
+        args.profile_applied = profile_name
+    return args
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    # Apply scan profile if requested (--profile NAME)
+    if args.profile:
+        args = apply_profile(args.profile, args)
 
     if args.list_modules:
         for mod in MODULES.values():
@@ -242,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
         "delay_seconds": args.delay,
         "modules_run": run_names,
         "modules_skipped_not_implemented": skipped,
+        "profile_applied": getattr(args, "profile_applied", None),
         "surface": {
             "links_found": len(ctx.discovered_urls),
             "forms_found": len(ctx.forms),

@@ -71,7 +71,7 @@ class TestRegistry(unittest.TestCase):
         self.assertTrue(expected.issubset(set(MODULES)))
 
     def test_implemented_sets(self):
-        self.assertEqual(set(passive_modules()), {"recon", "config", "tls", "waf"})
+        self.assertEqual(set(passive_modules()), {"recon", "config", "tls", "waf", "coep"})
         self.assertTrue(PHASE2_ACTIVE.issubset(set(implemented_modules())))
         phase3 = {"rce", "deserialization", "race_condition", "request_smuggling",
                   "business_logic", "api_abuse", "crypto"}
