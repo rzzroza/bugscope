@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bugscope"
+version = "0.1.0"
+description = "Authorized web bug-hunting CLI — modular checks with modular per-category checks"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "for authorized testing of your own systems only" }
+dependencies = []
+
+[project.scripts]
+bugscope = "bugscope.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
